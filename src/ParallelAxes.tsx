@@ -1,0 +1,64 @@
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
+import {dimensionOptions,type MiddleDimension,type SetAxis} from './parallelSets';
+import {AxisAddControl} from './AxisAddControl';
+import {FloatingPanel,inPanel} from './FloatingPanel';
+
+type Props={
+ axes:SetAxis[];width:number;
+ onInsert:(index:number,value:MiddleDimension)=>void;
+ onChange:(index:number,value:MiddleDimension)=>void;
+ onRemove:(index:number)=>void;
+ onMove:(index:number,direction:number)=>void;
+};
+type Editor={index:number};
+
+/** Controls live beside the axes, independently of the expensive ribbon layer. */
+export function ParallelAxes({axes,width,onInsert,onChange,onRemove,onMove}:Props){
+ const [editor,setEditor]=useState<Editor|null>(null);
+ const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement|null>(null),panel=useRef<HTMLDivElement>(null);
+ const titleId=useId();
+ const middle=useMemo(()=>axes.slice(1,-1).map(axis=>axis.dimension as MiddleDimension),[axes]);
+ const close=(restore=false)=>{setEditor(null);if(restore)trigger.current?.focus({preventScroll:true})};
+ useEffect(()=>{
+  if(!editor)return;
+  const outside=(event:PointerEvent)=>{if(!inPanel(root,panel,event.target))setEditor(null)};
+  document.addEventListener('pointerdown',outside);
+  return()=>document.removeEventListener('pointerdown',outside);
+ },[editor]);
+ // Recomputed axes invalidate the old slot positions and close any open editor.
+ useEffect(()=>{setEditor(null)},[axes]);
+ const toggle=(index:number,button:HTMLButtonElement)=>{
+  trigger.current=button;
+  setEditor(current=>current?.index===index?null:{index});
+ };
+ const options=(index:number)=>dimensionOptions.map(option=>{
+  const selected=middle[index]===option.key;
+  const used=middle.includes(option.key)&&!selected;
+  return <button key={option.key} type="button" className="ps-axis-option" disabled={used} aria-pressed={selected} onClick={()=>{
+   close(true);
+   onChange(index,option.key);
+  }}><span>{option.label}<small>{selected?'表示中':used?'他の軸で使用中':''}</small></span><small>{option.note}</small></button>;
+ });
+ return <div ref={root} className="ps-axis-headings ps-inline-axes" style={{width}} onKeyDown={event=>{
+  if(event.key==='Escape'&&editor){event.preventDefault();event.stopPropagation();close(true)}
+ }} onBlur={event=>{if(event.relatedTarget&&!inPanel(root,panel,event.relatedTarget))close()}}>
+  {axes.map((axis,i)=>{
+   const fixed=i===0||i===axes.length-1,index=i-1;
+   const open=editor?.index===index;
+   return <div className="ps-axis-heading" key={axis.dimension} style={{left:axis.x}}>
+    <small>{String(i+1).padStart(2,'0')} {fixed?'FIXED':'SELECTED'}</small>
+    {fixed?<div className="ps-fixed-heading"><strong>{axis.label}</strong><span>{axis.categories.length} 区間</span></div>:<button type="button" className="ps-axis-edit" aria-label={`中間軸 ${i}：${axis.label}を編集`} aria-expanded={open} aria-haspopup="dialog" aria-controls={open?titleId+'-panel':undefined} title="項目の変更・移動・削除" onClick={event=>toggle(index,event.currentTarget)}><strong>{axis.label}</strong><span>{axis.categories.length} 区間</span><span className="ps-edit-chevron" aria-hidden="true">⌄</span></button>}
+    {open&&<FloatingPanel anchor={trigger} panel={panel} id={titleId+'-panel'} labelledBy={titleId}>
+     <div className="ps-popover-title"><strong id={titleId}>中間軸 {i} をカスタマイズ</strong><button type="button" aria-label="軸の編集を閉じる" onClick={()=>close(true)}>×</button></div>
+     <div className="ps-axis-options">{options(index)}</div>
+     <div className="ps-inline-axis-actions"><button type="button" disabled={index===0} onClick={()=>{close(true);onMove(index,-1)}}>← 左へ移動</button><button type="button" disabled={index===middle.length-1} onClick={()=>{close(true);onMove(index,1)}}>右へ移動 →</button></div>
+     <button type="button" className="ps-remove-axis" onClick={()=>{close(true);onRemove(index)}}>この軸を削除</button>
+    </FloatingPanel>}
+   </div>;
+  })}
+  {axes.slice(0,-1).map((axis,index)=>{
+   const next=axes[index+1];
+   return <div className="ps-axis-space" key={`${axis.dimension}-${next.dimension}`} style={{left:axis.x+202,width:Math.max(0,next.x-axis.x-218)}}><AxisAddControl choices={middle} disabled={false} onInsert={onInsert} gap={{index,before:axis.label,after:next.label}} onOpen={()=>close()}/></div>;
+  })}
+ </div>;
+}
