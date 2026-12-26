@@ -7,11 +7,11 @@ import {datasetFromSnapshot} from './data';
 import snapshot from '../public/data/api-snapshot.json';
 
 test('dragging moves the axis into place and preserves the order of other axes',()=>{
- const axes=['pattern','method','glass','abv'];
- assert.deepEqual(reorderAxes(axes,0,3),['method','glass','abv','pattern']);
- assert.deepEqual(reorderAxes(axes,3,0),['abv','pattern','method','glass']);
- assert.deepEqual(reorderAxes(axes,1,2),['pattern','glass','method','abv']);
- assert.deepEqual(axes,['pattern','method','glass','abv']);
+ const axes=['ingredientPair','method','glass','abv'];
+ assert.deepEqual(reorderAxes(axes,0,3),['method','glass','abv','ingredientPair']);
+ assert.deepEqual(reorderAxes(axes,3,0),['abv','ingredientPair','method','glass']);
+ assert.deepEqual(reorderAxes(axes,1,2),['ingredientPair','glass','method','abv']);
+ assert.deepEqual(axes,['ingredientPair','method','glass','abv']);
 });
 test('invalid drops and stationary clicks do not change the axis list',()=>{
  const axes=['method','glass'];

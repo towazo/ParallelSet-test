@@ -3,9 +3,10 @@ import type {Recipe} from './data';
 import type {EndDimension,MiddleDimension} from './parallelSets';
 import type {ParallelGraph} from './parallelSetsEngine';
 import {navigateCanvas} from './navigation';
+import type {MaterialAxisSettings} from './materialAxes';
 
-export function useParallelGraph(all:Recipe[],rows:Recipe[],middle:MiddleDimension[],width:number,endDimension:EndDimension){
- const config=useMemo(()=>({ids:rows.map(r=>r.id),middle,endDimension,width,height:590}),[rows,middle,endDimension,width]);
+export function useParallelGraph(all:Recipe[],rows:Recipe[],middle:MiddleDimension[],width:number,endDimension:EndDimension,materials:MaterialAxisSettings){
+ const config=useMemo(()=>({ids:rows.map(r=>r.id),middle,endDimension,materials,width,height:590}),[rows,middle,endDimension,materials,width]);
  const [generation,setGeneration]=useState(0);
  const latest=useRef(config);useLayoutEffect(()=>{latest.current=config},[config]);
  const worker=useRef<Worker|null>(null),revision=useRef(0),pending=useRef<{id:number;config:typeof config}|null>(null);

@@ -44,3 +44,46 @@ html{scrollbar-gutter:stable}body{overflow-y:scroll}.overview-stats strong{min-w
 
 /* The final comparison axis is editable while its position stays at the end. */
 .ps-axis-end-row{display:flex;align-items:center;min-height:32px;width:198px}.ps-axis-end-row .ps-axis-edit{min-width:0;max-width:198px}.ps-axis-end-row .ps-axis-edit strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps-axis-end-row .ps-axis-edit>span{flex-shrink:0}
+
+/* Material choices are configured on the axis, independently of the graph. */
+.ps-inline-axes .ps-axis-heading>.ps-material-summary{display:block;max-width:198px;margin:0;font-size:8px;line-height:1.5;color:#9db38e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}/* Blue card: choose ingredients. Green list: change the comparison dimension. */
+.ps-material-editor{padding:12px 10px;margin:8px 0 18px;background:#152a32;border:1px solid #3b6573;border-left:3px solid #86c7d4;border-radius:6px}
+.ps-material-editor>strong{display:block;font-size:11px;color:#d3edf2;margin-bottom:10px}
+.ps-material-editor input,.ps-material-editor select{display:block;width:100%;min-width:0;background:#0e1e26;color:#e0f0f3;border:1px solid #4c7180;border-radius:4px;font:inherit;font-size:11px;padding:8px;margin:5px 0 10px;color-scheme:dark}
+.ps-material-editor input::placeholder{color:#96b1bc;opacity:1}
+.ps-material-editor input:focus-visible,.ps-material-editor select:focus-visible{outline:2px solid #a0d9e5;outline-offset:2px}
+.ps-material-editor label>span{font-size:10px;color:#b7d8e1}
+.ps-axis-popover .ps-material-editor>small{display:block;font-size:9px;letter-spacing:0;color:#adc8d2;line-height:1.7;margin:4px 0 10px}
+.ps-material-apply{width:100%;background:#a0d3de;border-color:#a0d3de;color:#10252d;font-weight:500}
+.ps-material-apply:hover:not(:disabled){background:#c0e6ed;border-color:#c0e6ed}
+.ps-material-apply:focus-visible{outline:2px solid #d3f3f8;outline-offset:3px}
+.ps-material-apply:disabled{opacity:1;background:#223d48;border-color:#41606c;color:#93b1bc}
+.ps-axis-popover .ps-material-editor p{font-size:9px;line-height:1.7;margin:10px 0 0;color:#b5ced7}
+.ps-axis-type-section{padding-top:3px}
+.ps-axis-type-section>h3{margin:0 4px 9px;font-size:11px;font-weight:500;color:#d1e1c4;letter-spacing:.3px}
+
+/* Native modal keeps the focused cocktail in context and traps keyboard focus. */
+.ps-recipe-dialog{width:min(640px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 40px);padding:0;border:1px solid #617653;border-radius:12px;background:#14221a;color:#dce8d3;box-shadow:0 24px 90px #0009;overflow:hidden}
+.ps-recipe-dialog::backdrop{background:#030c0bc9}
+.ps-recipe-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:22px 24px 18px;border-bottom:1px solid #344d2e}
+.ps-recipe-dialog-header>div{min-width:0}.ps-recipe-dialog-header p{margin:0 0 7px;font-size:9px;letter-spacing:2px;color:#98b786}
+.ps-recipe-dialog-header h2{margin:0;color:#e1eed6;font-size:clamp(19px,3vw,25px);font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.ps-recipe-dialog-header>button{flex-shrink:0;width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid #536b46;border-radius:50%;font-size:24px;line-height:1}
+.ps-recipe-dialog button:focus-visible,.ps-recipe-dialog a:focus-visible{outline:2px solid #c5dfae;outline-offset:3px}
+.ps-recipe-dialog-body{max-height:calc(100dvh - 165px);overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 24px}
+.ps-recipe-facts{display:grid;grid-template-columns:1fr 1fr;gap:15px 25px;margin:0 0 23px;padding-bottom:20px;border-bottom:1px solid #344d2e}
+.ps-recipe-facts>div{min-width:0}.ps-recipe-facts dt{font-size:10px;color:#92ab82;margin-bottom:5px}.ps-recipe-facts dd{margin:0;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.ps-recipe-dialog-body section+section{margin-top:24px}.ps-recipe-dialog h3{margin:0 0 12px;font-size:13px;font-weight:500;color:#d5e6c7}
+.ps-recipe-ingredients{margin:0;padding:0;list-style:none}.ps-recipe-ingredients li{padding:9px 0;border-bottom:1px solid #2a3d27;font-size:12px;line-height:1.8;overflow-wrap:anywhere}.ps-recipe-ingredients small{display:inline-block;margin-left:9px;border:1px solid #4a6340;padding:0 5px;border-radius:3px;color:#9cb88b;font-size:9px}
+.ps-recipe-steps{margin:0;padding-left:22px;color:#c5d5ba}.ps-recipe-steps li{padding-left:4px;margin-bottom:12px;font-size:12px;line-height:1.95;overflow-wrap:anywhere}
+.ps-recipe-source{margin-top:24px;padding-top:14px;border-top:1px solid #344d2e}.ps-recipe-source p,.ps-recipe-empty{margin:0 0 7px;color:#91a684;font-size:10px;line-height:1.8}.ps-recipe-source a{display:inline-block;margin-top:8px;color:#c9e2b3;font-size:11px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){.ps-recipe-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius:9px}.ps-recipe-dialog-header{padding:16px;gap:12px}.ps-recipe-dialog-body{padding:16px;max-height:calc(100dvh - 152px)}.ps-recipe-facts{gap:13px 16px}}
+
+/* The cohort list and individual details share a single modal. */
+.ps-recipe-dialog[open]{display:flex;flex-direction:column}.ps-recipe-dialog-header{flex-shrink:0}.ps-recipe-dialog-body{min-height:0;flex:1 1 auto;max-height:none}
+.ps-recipe-list-note{margin:0 0 16px;color:#b7cda9;font-size:12px;line-height:1.9}.ps-recipe-list-help{margin:10px 0 0;color:#8fa781;font-size:10px;line-height:1.7}
+.ps-recipe-list-viewport{overflow-y:auto;overscroll-behavior:contain;max-height:55dvh;position:relative}
+.ps-recipe-list{list-style:none;margin:0;padding:0;position:relative}.ps-recipe-list>li{position:absolute;left:0;right:0;padding-bottom:8px}
+.ps-recipe-list button{width:100%;height:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid #435b38;border-radius:6px;background:#1a2b1d;text-align:left}
+.ps-recipe-list button:hover{background:#293f27;border-color:#7e9c66}.ps-recipe-list button>span:first-child{min-width:0;flex:1}.ps-recipe-list strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d7e8ca;font-size:13px;font-weight:500;line-height:1.7}.ps-recipe-list small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#94ad85;font-size:10px;line-height:1.8;margin-top:5px}.ps-recipe-list button>span:last-child{font-size:19px;color:#aac595}
+.ps-recipe-dialog-header .ps-recipe-list-back{padding:0 0 9px;margin:0 0 4px;border:0;background:transparent;color:#bdd7a5;font-size:11px;line-height:1.7;text-align:left}.ps-recipe-list-back:hover{text-decoration:underline;text-underline-offset:3px}

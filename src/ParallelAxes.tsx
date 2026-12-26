@@ -3,6 +3,8 @@ import {dimensionOptions,endDimensionOptions,type EndDimension,type MiddleDimens
 import {AxisAddControl} from './AxisAddControl';
 import {FloatingPanel,inPanel} from './FloatingPanel';
 import {useAxisDrag} from './useAxisDrag';
+import {MaterialAxisEditor} from './MaterialAxisEditor';
+import type {MaterialAxisSettings,MaterialOption} from './materialAxes';
 
 type Props={
  axes:SetAxis[];width:number;
@@ -12,11 +14,12 @@ type Props={
  onRemove:(index:number)=>void;
  onMove:(index:number,direction:number)=>void;
  onReorder:(from:number,to:number)=>void;
+ materials:MaterialAxisSettings;materialOptions:MaterialOption[];onMaterialsChange:(settings:MaterialAxisSettings)=>void;
 };
 type Editor={index:number};
 
 /** Controls live beside the axes, independently of the expensive ribbon layer. */
-export function ParallelAxes({axes,width,onInsert,onChange,onEndChange,onRemove,onMove,onReorder}:Props){
+export function ParallelAxes({axes,width,onInsert,onChange,onEndChange,onRemove,onMove,onReorder,materials,materialOptions,onMaterialsChange}:Props){
  const [editor,setEditor]=useState<Editor|null>(null);
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement|null>(null),panel=useRef<HTMLDivElement>(null);
  const titleId=useId();
@@ -59,9 +62,14 @@ export function ParallelAxes({axes,width,onInsert,onChange,onEndChange,onRemove,
      {movable&&<button type="button" className="ps-axis-grip" aria-label={`${axis.label}をドラッグして並べ替え`} aria-describedby={titleId+'-drag-help'} title="左右へドラッグして移動（左右キーでも操作できます）" disabled={middle.length<2} onKeyDown={event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();event.stopPropagation();onMove(index,event.key==='ArrowLeft'?-1:1)}}}><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true">{[3,8,13].flatMap(y=>[2,7].map(x=><circle key={`${x}-${y}`} cx={x} cy={y} r="1" fill="currentColor"/>))}</svg></button>}
      <button type="button" className="ps-axis-edit" aria-label={`${last?'最後の軸':`中間軸 ${i}`}：${axis.label}を編集`} aria-expanded={open} aria-haspopup="dialog" aria-controls={open?titleId+'-panel':undefined} title={last?'クリックして最後の軸を変更':'クリックで編集・左右にドラッグで移動'} onClick={event=>toggle(index,event.currentTarget)}><strong>{axis.label}</strong><span>{axis.categories.length} 区間</span><span className="ps-edit-chevron" aria-hidden="true">⌄</span></button>
     </div>}
+    {axis.detail&&<span className="ps-material-summary" title={axis.detail}>{axis.detail}</span>}
     {open&&<FloatingPanel anchor={trigger} panel={panel} id={titleId+'-panel'} labelledBy={titleId}>
      <div className="ps-popover-title"><strong id={titleId}>{last?'最後の軸':`中間軸 ${i}`} をカスタマイズ</strong><button type="button" aria-label="軸の編集を閉じる" onClick={()=>close(true)}>×</button></div>
-     <div className="ps-axis-options">{options(index)}</div>
+     {(axis.dimension==='ingredientPair'||axis.dimension==='ingredientPresence')&&<MaterialAxisEditor pair={axis.dimension==='ingredientPair'} catalog={materialOptions} settings={materials} onApply={settings=>{close(true);onMaterialsChange(settings)}}/>}
+     <section className="ps-axis-type-section" aria-labelledby={titleId+'-type'}>
+      <h3 id={titleId+'-type'}>軸の種類を変更</h3>
+      <div className="ps-axis-options">{options(index)}</div>
+     </section>
      {!last&&<><div className="ps-inline-axis-actions"><button type="button" disabled={index===0} onClick={()=>{close(true);onMove(index,-1)}}>← 左へ移動</button><button type="button" disabled={index===middle.length-1} onClick={()=>{close(true);onMove(index,1)}}>右へ移動 →</button></div>
      <button type="button" className="ps-remove-axis" onClick={()=>{close(true);onRemove(index)}}>この軸を削除</button></>}
     </FloatingPanel>}

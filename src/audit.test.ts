@@ -5,8 +5,17 @@ import {adaptNativeRecipe,datasetFromSnapshot,formatAbv,loadDataset,normalizeAbv
 import {abvBand,buildParallelSets,dimensionOptions,type MiddleDimension} from './parallelSets';
 import {ParallelSetsEngine} from './parallelSetsEngine';
 import {loadSequenceRecipe} from './sequence';
-import {categoryHitBounds,floatingPanelPosition,nextRibbonIndex,tooltipPosition} from './uiGeometry';
+import {categoryHitBounds,floatingPanelPosition,nextRibbonIndex,recipeListRange,tooltipPosition} from './uiGeometry';
 const dataset=datasetFromSnapshot(snapshot);
+
+test('large recipe lists keep a bounded window and make the entire list reachable',()=>{
+ const count=7154,height=400,seen=new Set<number>();
+ for(let top=0;top<count*88;top+=352){const range=recipeListRange(count,top,height);assert.ok(range.start>=0&&range.end<=count);assert.ok(range.end-range.start<=14);for(let i=range.start;i<range.end;i++)seen.add(i)}
+ assert.equal(seen.size,count);
+ assert.deepEqual(recipeListRange(0,0,height),{start:0,end:0});
+ assert.equal(recipeListRange(count,-100,height).start,0);
+ assert.equal(recipeListRange(count,10000000,height).end,count);
+});
 
 test('floating menus stay within desktop and mobile viewports at each screen edge',()=>{
  for(const viewport of [{width:304,height:515},{width:375,height:667},{width:1280,height:720},{width:220,height:240}]){
@@ -38,10 +47,10 @@ test('eighteen individual cocktail labels have disjoint clickable regions',()=>{
  for(let i=1;i<bounds.length;i++)assert.ok(bounds[i-1].bottom<=bounds[i].top,`labels ${i-1} and ${i} overlap`);
  assert.ok(bounds[0].top>=0&&bounds.at(-1)!.bottom<=graph.height);
 });
-test('shared patterns remain stable when drilling down to a single base',()=>{
- const engine=new ParallelSetsEngine(dataset.recipes),middle:MiddleDimension[]=['pattern','method'];
+test('selected material states remain stable when drilling down to a single base',()=>{
+ const engine=new ParallelSetsEngine(dataset.recipes),middle:MiddleDimension[]=['ingredientPair','method'];
  const root=engine.build({ids:dataset.recipes.map(r=>r.id),middle,width:1240,height:590});
- const pattern=root.axes[1].categories.find(c=>!c.grouped&&c.label!=='共通パターン未抽出')!;
+ const pattern=root.axes[1].categories.find(c=>!c.grouped&&c.recipeIds.length>1)!;
  const membership=new Set(pattern.recipeIds),base=dataset.recipes.find(r=>membership.has(r.id))!.base;
  const ids=dataset.recipes.filter(r=>membership.has(r.id)&&r.base===base).map(r=>r.id);assert.ok(ids.length>1);
  const nested=engine.build({ids,middle,width:1240,height:590});assert.equal(nested.axes[1].categories.length,1);

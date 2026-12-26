@@ -3,15 +3,18 @@ import {colors} from './model';
 import {short} from './parallelSets';
 import type {ParallelGraph} from './parallelSetsEngine';
 import {categoryHitBounds,nextRibbonIndex,tooltipPosition} from './uiGeometry';
+import {isUniformCohort} from './recipeCohort';
 
 type Selection={key:string;ids:string[];label:string};
-export const ParallelSetsChart=memo(function ParallelSetsChart({graph,onDrill,children}:{graph:ParallelGraph;onDrill:(ids:string[],label:string)=>void;children?:ReactNode}){
+export const ParallelSetsChart=memo(function ParallelSetsChart({graph,onDrill,onOpenRecipe,children}:{graph:ParallelGraph;onDrill:(ids:string[],label:string)=>void;onOpenRecipe?:()=>void;children?:ReactNode}){
  const canvas=useRef<HTMLCanvasElement>(null),tooltip=useRef<HTMLDivElement>(null);
  const pointer=useRef<{x:number;y:number}|null>(null),frame=useRef(0),keyboard=useRef(-1);
  const tooltipPoint=useRef({x:8,y:8}),tooltipSize=useRef({width:300,height:100});
  const [selection,setSelection]=useState<Selection|null>(null);
  const [hover,setHover]=useState<Selection|null>(null);
  const hoverKey=useRef<string|null>(null);
+ const uniform=useMemo(()=>isUniformCohort(graph),[graph]);
+ const canInspect=uniform&&!!onOpenRecipe;
  const index=useMemo(()=>{
   const paths=graph.ribbons.map(r=>new Path2D(r.d));
   const memberships=new Map<string,number[]>();
@@ -74,6 +77,7 @@ export const ParallelSetsChart=memo(function ParallelSetsChart({graph,onDrill,ch
  const inspectRibbon=(i:number,x?:number,y?:number)=>{const r=graph.ribbons[i];choose(r?{key:r.key,ids:r.recipeIds,label:r.labels.join(' → ')}:null,x,y)};
  const toggleRibbon=(i:number)=>{
   const r=graph.ribbons[i];
+  if(r&&canInspect&&onOpenRecipe){onOpenRecipe();return}
   setSelection(current=>!r||current?.key===r.key?null:{key:r.key,ids:r.recipeIds,label:r.labels.join(' → ')});
  };
  const move=(event:PointerEvent<HTMLCanvasElement>)=>{
@@ -85,18 +89,18 @@ export const ParallelSetsChart=memo(function ParallelSetsChart({graph,onDrill,ch
  const total=graph.axes[0].categories.reduce((count,category)=>count+category.recipeIds.length,0);
  return <>
   <div className="ps-selection-bar" role="region" aria-label="選択した経路">
-   <div className="ps-selection-copy" aria-live="polite"><strong>{selection?`選択中 · ${selection.ids.length.toLocaleString()} 件`:'線をクリックして経路を強調'}</strong><span title={selection?.label}>{selection?.label??'同じ線を再クリック、または図内の余白で解除できます。'}</span></div>
+   <div className="ps-selection-copy" aria-live="polite"><strong>{canInspect?(total===1?'帯や区間名をクリックしてカクテル情報を表示':`帯や区間名をクリックして${total.toLocaleString()}件のカクテル一覧を表示`):selection?`選択中 · ${selection.ids.length.toLocaleString()} 件`:'線をクリックして経路を強調'}</strong><span title={selection?.label}>{canInspect?'ポップアップを閉じると、この図に戻ります。':selection?.label??'同じ線を再クリック、または図内の余白で解除できます。'}</span></div>
    <div className="ps-selection-actions"><button disabled={!selection||selection.ids.length===total} onClick={()=>{if(selection){clear();setSelection(null);onDrill(selection.ids,selection.label)}}}>この経路に絞り込む</button><button disabled={!selection} onClick={()=>{clear();setSelection(null)}}>解除</button></div>
   </div>
   {children}
   <div className="ps-plot" style={{width:graph.width,height:graph.height}} data-selected-path={selection?.key??''} data-highlighted-ribbons={selectedRibbons?.size??0}>
-   <canvas ref={canvas} className="ps-ribbon-canvas" style={{width:graph.width,height:graph.height}} tabIndex={0} role="group" aria-label="帯の選択。左右矢印キーで帯を確認し、Enterで強調を切り替え" onPointerMove={move} onPointerLeave={clear} onClick={e=>{const i=ribbonAt(e.clientX,e.clientY);clear();toggleRibbon(i)}} onBlur={clear} onKeyDown={e=>{
+   <canvas ref={canvas} className="ps-ribbon-canvas" style={{width:graph.width,height:graph.height}} tabIndex={0} role="group" aria-label={canInspect?`${total===1?'カクテル情報':'カクテル一覧'}を開く。帯をクリック、またはEnterキー`:'帯の選択。左右矢印キーで帯を確認し、Enterで強調を切り替え'} aria-haspopup={canInspect?'dialog':undefined} onPointerMove={move} onPointerLeave={clear} onClick={e=>{const i=ribbonAt(e.clientX,e.clientY);clear();toggleRibbon(i)}} onBlur={clear} onKeyDown={e=>{
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();keyboard.current=nextRibbonIndex(keyboard.current,e.key==='ArrowRight'?1:-1,graph.ribbons.length);const rect=canvas.current!.getBoundingClientRect();inspectRibbon(keyboard.current,Math.max(0,rect.left)+20,Math.max(0,rect.top)+20)}
-    if((e.key==='Enter'||e.key===' ')&&keyboard.current>=0){e.preventDefault();toggleRibbon(keyboard.current)}
+    if((e.key==='Enter'||e.key===' ')&&(keyboard.current>=0||canInspect)){e.preventDefault();toggleRibbon(keyboard.current>=0?keyboard.current:0)}
    }}/>
    <svg className="ps-svg ps-label-overlay" width={graph.width} height={graph.height} role="group" aria-label="選択した軸によるパラレルセット">
     <g aria-hidden="true">{graph.axes.map(axis=><line key={axis.dimension} x1={axis.x+3.5} x2={axis.x+3.5} y1={15} y2={575} stroke="#354a34" strokeDasharray="2 5"/>)}</g>
-    {graph.axes.flatMap(axis=>axis.categories.map(category=>{const label=`${axis.label}：${category.description}`,hit=categoryHitBounds(category);return <g key={category.key} className="ps-category" role="button" tabIndex={0} aria-label={`${axis.label}：${category.label}：${category.recipeIds.length}件`} opacity={!selectedIds||category.recipeIds.some(id=>selectedIds.has(id))?1:.2} onPointerMove={e=>choose({key:category.key,ids:category.recipeIds,label},e.clientX,e.clientY)} onPointerLeave={clear} onFocus={e=>{const rect=e.currentTarget.getBoundingClientRect();choose({key:category.key,ids:category.recipeIds,label},rect.left,rect.top)}} onBlur={clear} onClick={()=>{clear();setSelection(null);onDrill(category.recipeIds,`${axis.label}：${category.label}`)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();clear();setSelection(null);onDrill(category.recipeIds,`${axis.label}：${category.label}`)}}}>
+    {graph.axes.flatMap(axis=>axis.categories.map(category=>{const label=`${axis.label}：${category.description}`,hit=categoryHitBounds(category);return <g key={category.key} className="ps-category" role="button" tabIndex={0} aria-label={`${label}：${category.recipeIds.length}件${canInspect?(total===1?'。カクテル情報を開く':'。カクテル一覧を開く'):''}`} aria-haspopup={canInspect?'dialog':undefined} opacity={!selectedIds||category.recipeIds.some(id=>selectedIds.has(id))?1:.2} onPointerMove={e=>choose({key:category.key,ids:category.recipeIds,label},e.clientX,e.clientY)} onPointerLeave={clear} onFocus={e=>{const rect=e.currentTarget.getBoundingClientRect();choose({key:category.key,ids:category.recipeIds,label},rect.left,rect.top)}} onBlur={clear} onClick={()=>{clear();setSelection(null);canInspect&&onOpenRecipe?onOpenRecipe():onDrill(category.recipeIds,`${axis.label}：${axis.detail?category.description:category.label}`)}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();clear();setSelection(null);canInspect&&onOpenRecipe?onOpenRecipe():onDrill(category.recipeIds,`${axis.label}：${axis.detail?category.description:category.label}`)}}}>
      <rect x={axis.x} y={category.y0} width={7} height={Math.max(.8,category.y1-category.y0)} fill={axis.dimension==='base'?colors[category.label]??'#b6c9a6':'#b4c8a5'} rx={1}/><rect x={axis.x-3} y={hit.top} width={210} height={hit.bottom-hit.top} fill="transparent"/>
      <text x={axis.x+13} y={(category.y0+category.y1)/2-3} stroke="#101818" strokeWidth={4} paintOrder="stroke"><tspan>{short(category.label,16)}</tspan><tspan x={axis.x+13} dy="1.45em" className="node-count">{category.recipeIds.length.toLocaleString()} 件{category.grouped?' · 選択して展開':''}</tspan></text><title>{category.description}：{category.recipeIds.length}件</title>
     </g>}))}

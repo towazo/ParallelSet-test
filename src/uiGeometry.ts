@@ -19,3 +19,7 @@ export function categoryHitBounds(category:{y0:number;y1:number}){
  const center=(category.y0+category.y1)/2;
  return {top:Math.min(category.y0-4,center-15),bottom:Math.max(category.y1+4,center+16)};
 }
+export function recipeListRange(count:number,scrollTop:number,height:number,rowHeight=88){
+ const top=clamp(scrollTop,0,Math.max(0,count*rowHeight-height));
+ return {start:Math.max(0,Math.floor(top/rowHeight)-4),end:Math.min(count,Math.ceil((top+height)/rowHeight)+4)};
+}
