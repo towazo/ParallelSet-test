@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {datasetFromSnapshot,type Recipe} from './data';
 import snapshot from '../public/data/api-snapshot.json';
-import {abvBand,buildParallelSets,dimensionOptions,type MiddleDimension} from './parallelSets';
+import {abvBand,buildParallelSets,dimensionOptions,endDimensionOptions,type MiddleDimension} from './parallelSets';
 import {ParallelSetsEngine} from './parallelSetsEngine';
 const dataset=datasetFromSnapshot(snapshot);
 test('every axis and ribbon stage counts each input recipe once',()=>{
@@ -54,4 +54,36 @@ test('selecting duplicate middle dimensions does not duplicate axes',()=>{
 });
 test('ABV boundaries and missing values are explicit',()=>{
  assert.equal(abvBand('0'),'0%');assert.equal(abvBand('9.9'),'0%超〜10%未満');assert.equal(abvBand('10'),'10〜20%未満');assert.equal(abvBand('20'),'20〜30%未満');assert.equal(abvBand('30'),'30%以上');for(const raw of ['', 'null','undefined','-1'])assert.equal(abvBand(raw),'度数不明');
+});
+
+test('each selectable final dimension preserves every recipe and actual path',()=>{
+ const engine=new ParallelSetsEngine(dataset.recipes);
+ for(const {key:endDimension} of endDimensionOptions){
+  const graph=engine.build({ids:dataset.recipes.map(r=>r.id),middle:['pattern'],endDimension,width:1000,height:590});
+  assert.deepEqual(graph.axes.map(a=>a.dimension),endDimension==='pattern'?['base','pattern']:['base','pattern',endDimension]);
+  for(const axis of graph.axes){const ids=axis.categories.flatMap(c=>c.recipeIds);assert.equal(ids.length,dataset.recipes.length);assert.equal(new Set(ids).size,dataset.recipes.length)}
+  for(let stage=0;stage<graph.axes.length-1;stage++){
+   const ribbons=graph.ribbons.filter(r=>r.stage===stage);
+   const ids=ribbons.flatMap(r=>r.recipeIds);assert.equal(ids.length,dataset.recipes.length);assert.equal(new Set(ids).size,dataset.recipes.length);
+   for(const ribbon of ribbons){assert.ok(!ribbon.d.includes('NaN'));for(const id of ribbon.recipeIds)assert.ok(graph.axes[stage+1].categories.find(c=>c.key===ribbon.prefix[stage+1])!.recipeIds.includes(id))}
+  }
+ }
+});
+
+test('final-axis changes have separate cache entries and retain cocktail-name detail',()=>{
+ const engine=new ParallelSetsEngine(dataset.recipes),request={ids:dataset.recipes.slice(0,12).map(r=>r.id),middle:['pattern'] as MiddleDimension[],width:1000,height:590};
+ const method=engine.build({...request,endDimension:'method'}),glass=engine.build({...request,endDimension:'glass'});
+ assert.deepEqual(method.axes.map(a=>a.dimension),['base','pattern','method']);
+ assert.equal(glass.axes.at(-1)!.dimension,'glass');assert.notEqual(glass,method);
+ assert.equal(engine.build({...request,endDimension:'method'}),method);
+ const names=engine.build({...request,endDimension:'cocktail'}).axes.at(-1)!.categories;
+ assert.equal(names.length,12);assert.ok(names.every(c=>!c.grouped&&c.recipeIds.length===1));
+ assert.deepEqual(new Set(names.map(c=>c.label)),new Set(dataset.recipes.slice(0,12).map(r=>r.name)));
+});
+
+test('shared patterns remain stable when used as the final axis after narrowing',()=>{
+ const engine=new ParallelSetsEngine(dataset.recipes),request={middle:[] as MiddleDimension[],endDimension:'pattern' as const,width:1000,height:590};
+ const full=engine.build({...request,ids:dataset.recipes.map(r=>r.id)}),category=full.axes.at(-1)!.categories.find(c=>!c.grouped&&c.recipeIds.length>1)!;
+ const id=category.recipeIds[0],nested=engine.build({...request,ids:[id]});
+ assert.equal(nested.axes.at(-1)!.categories[0].label,category.label);
 });

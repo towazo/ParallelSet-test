@@ -1,11 +1,11 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {Recipe} from './data';
-import type {MiddleDimension} from './parallelSets';
+import type {EndDimension,MiddleDimension} from './parallelSets';
 import type {ParallelGraph} from './parallelSetsEngine';
 import {navigateCanvas} from './navigation';
 
-export function useParallelGraph(all:Recipe[],rows:Recipe[],middle:MiddleDimension[],width:number){
- const config=useMemo(()=>({ids:rows.map(r=>r.id),middle,width,height:590}),[rows,middle,width]);
+export function useParallelGraph(all:Recipe[],rows:Recipe[],middle:MiddleDimension[],width:number,endDimension:EndDimension){
+ const config=useMemo(()=>({ids:rows.map(r=>r.id),middle,endDimension,width,height:590}),[rows,middle,endDimension,width]);
  const [generation,setGeneration]=useState(0);
  const latest=useRef(config);useLayoutEffect(()=>{latest.current=config},[config]);
  const worker=useRef<Worker|null>(null),revision=useRef(0),pending=useRef<{id:number;config:typeof config}|null>(null);

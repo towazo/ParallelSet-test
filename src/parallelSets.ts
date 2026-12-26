@@ -3,7 +3,8 @@ import {normalizeAbv,type Recipe} from './data';
 import {allIngredientKeys,allIngredientLabel,inferPatterns,type PatternIndex} from './patterns';
 
 export type MiddleDimension='pattern'|'ingredients'|'method'|'glass'|'abv'|'ingredientCount';
-export type Dimension=MiddleDimension|'base'|'cocktail';
+export type EndDimension=MiddleDimension|'cocktail';
+export type Dimension=EndDimension|'base';
 export const dimensionOptions:{key:MiddleDimension;label:string;note:string}[]=[
  {key:'pattern',label:'共通材料パターン',note:'実レシピで共用される代表的な1〜2材料'},
  {key:'ingredients',label:'全材料セット',note:'分量を除いた、順序に依存しない材料の集合'},
@@ -12,15 +13,16 @@ export const dimensionOptions:{key:MiddleDimension;label:string;note:string}[]=[
  {key:'abv',label:'アルコール度数帯',note:'APIのabvを0・10・20・30%の境界で区切る'},
  {key:'ingredientCount',label:'材料数',note:'重複を除いた材料IDの数'},
 ];
+export const endDimensionOptions:{key:EndDimension;label:string;note:string}[]=[...dimensionOptions,{key:'cocktail',label:'カクテル名',note:'個々のレシピ名。多い場合は名前順の範囲に集約'}];
 export const dimensionLabel=(key:Dimension)=>key==='base'?'ベース酒':key==='cocktail'?'カクテル':dimensionOptions.find(d=>d.key===key)!.label;
 export function abvBand(raw:string){const value=normalizeAbv(raw),n=value?Number(value):NaN;return !Number.isFinite(n)?'度数不明':n===0?'0%':n<10?'0%超〜10%未満':n<20?'10〜20%未満':n<30?'20〜30%未満':'30%以上'}
 export type SetCategory={key:string;label:string;description:string;recipeIds:string[];valueCount:number;grouped:boolean;y0:number;y1:number};
 export type SetAxis={dimension:Dimension;label:string;categories:SetCategory[];x:number};
 export type SetRibbon={key:string;stage:number;prefix:string[];labels:string[];base:string;recipeIds:string[];sourceY0:number;sourceY1:number;targetY0:number;targetY1:number;d:string};
-export function buildParallelSets(input:Recipe[],middle:MiddleDimension[],width=1240,height=590,patternIndex?:PatternIndex){
+export function buildParallelSets(input:Recipe[],middle:MiddleDimension[],width=1240,height=590,patternIndex?:PatternIndex,endDimension:EndDimension='cocktail'){
  const recipes=[...new Map(input.map(r=>[r.id,r])).values()];
- const dimensions:Dimension[]=['base',...[...new Set(middle)],'cocktail'];
- const patterns=middle.includes('pattern')?(patternIndex??inferPatterns(input)):undefined;
+ const dimensions:Dimension[]=['base',...[...new Set(middle)].filter(d=>d!==endDimension),endDimension];
+ const patterns=dimensions.includes('pattern')?(patternIndex??inferPatterns(input)):undefined;
  const values=(r:Recipe,dim:Dimension):{key:string;label:string}=>{
   if(dim==='base')return {key:r.base,label:r.base};
   if(dim==='cocktail')return {key:r.id,label:r.name};
