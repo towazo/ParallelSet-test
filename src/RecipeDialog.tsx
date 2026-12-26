@@ -9,7 +9,10 @@ export function RecipeDialog({open,recipes,recipe,preparing,onSelect,onBack,onCl
   if(!open)return;
   const element=dialog.current!,previous=document.activeElement;
   const overflow=document.body.style.overflow,padding=document.body.style.paddingRight;
-  const scrollbar=window.innerWidth-document.documentElement.clientWidth;
+  // A stable gutter already keeps the scrollbar space. Padding it again would
+  // resize the chart and trigger a graph rebuild and view transition on open.
+  const stableGutter=getComputedStyle(document.documentElement).scrollbarGutter?.includes('stable');
+  const scrollbar=stableGutter?0:window.innerWidth-document.documentElement.clientWidth;
   if(scrollbar)document.body.style.paddingRight=`${parseFloat(getComputedStyle(document.body).paddingRight)+scrollbar}px`;
   document.body.style.overflow='hidden';
   const before=performance.now();
